@@ -75,6 +75,6 @@ frontend-3-tier-deployment   3/3     3            3           12m
 postgres                     1/1     1            1           12m
 ```
 
-On constate que les trois deploy sont bien lancés. (voir également le 3-tier-deployé.png pour constater que le frontend est bien déployé.
+On constate que les trois deploy sont bien lancés. (voir également le 3-tier-deployé.png pour constater que le frontend est bien déployé.)
 
 Pour finir on constate que lorsqu'on redémarre le service postgre, on perd les données. Il n'y a pas de persistance pour l'instant.
