@@ -1,28 +1,28 @@
-replicaCount: 3
+replicaCount: 2
 
 image:
   repository: hugosmn5/backend-3-tier
-  pullPolicy: IfNotPresent
   tag: "1.1"
+  pullPolicy: IfNotPresent
 
-imagePullSecrets: []
 nameOverride: ""
 fullnameOverride: ""
 
-securityContext: {}
+containerPort: 5000
 
 service:
   type: ClusterIP
-  port: 80
+  port: 5000
+
+# Configuration du cluster PostgreSQL (dépendance CNPG)
+postgresql:
+  cluster:
+    instances: 1
+    storage:
+      size: "1Gi"
+    initdb:
+      database: reviews
+      owner: admin
 
 env:
-  DB_USER: "admin"
-  DB_PASS: "password"
-  DB: "reviews"
-  DB_HOST: "postgres-service"
-volumes:
-  - name: tmp
-    emptyDir: {}
-volumeMounts:
-  - name: tmp
-    mountPath: /tmp
+  DB: reviews

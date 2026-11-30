@@ -1,0 +1,28 @@
+replicaCount: 3
+
+image:
+  repository: hugosmn5/backend-3-tier
+  tag: "1.1"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+containerPort: 5000
+
+service:
+  type: ClusterIP
+  port: 5000
+
+# Configuration du cluster PostgreSQL (dépendance CNPG)
+postgresql:
+  cluster:
+    instances: 1
+    storage:
+      size: "1Gi"
+    initdb:
+      database: reviews
+      owner: admin
+
+env:
+  DB: reviews
