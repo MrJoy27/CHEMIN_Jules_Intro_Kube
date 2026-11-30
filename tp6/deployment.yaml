@@ -16,6 +16,13 @@ spec:
       containers:
       - name: postgres
         image: postgres:13
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
         ports:
         - containerPort: 5432
         env:
@@ -58,17 +65,100 @@ spec:
       labels:
         app: backend-3-tier
     spec:
+      initContainers:
+      - name: init-db
+        image: postgres:13
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
+        env:
+        - name: PGUSER
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: username
+        - name: PGPASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-secret
+              key: password
+        - name: PGHOST
+          value: "postgres-service"
+        - name: PGDATABASE
+          value: "reviews"
+        command:
+        - /bin/sh
+        - -c
+        - |
+          until pg_isready; do
+            echo "Attente de PostgreSQL..."
+            sleep 2
+          done
+
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+
+          CREATE TABLE IF NOT EXISTS reviews (
+            name TEXT NOT NULL,
+            review TEXT NOT NULL
+          );
+
+          LOCK TABLE reviews IN EXCLUSIVE MODE;
+
+          INSERT INTO reviews (name, review)
+          SELECT 'Alice', 'Cours très intéressant'
+          WHERE NOT EXISTS (
+            SELECT 1 FROM reviews WHERE name = 'Alice'
+          );
+
+          INSERT INTO reviews (name, review)
+          SELECT 'Bob', 'Les TP permettent de bien comprendre Kubernetes'
+          WHERE NOT EXISTS (
+            SELECT 1 FROM reviews WHERE name = 'Bob'
+          );
+
+          INSERT INTO reviews (name, review)
+          SELECT 'Charlie', 'Le cours est bien structuré'
+          WHERE NOT EXISTS (
+            SELECT 1 FROM reviews WHERE name = 'Charlie'
+          );
+
+          COMMIT;
+          SQL
       containers:
       - name: backend-3-tier
         image: hugosmn5/backend-3-tier:1.1
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
         ports:
         - containerPort: 5000
+        readinessProbe:
+          tcpSocket:
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          tcpSocket:
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          failureThreshold: 3
         securityContext:
           readOnlyRootFilesystem: true
         volumeMounts:
         - name: tmp
           mountPath: /tmp
-          env:
+        env:
         - name: DB_USER
           valueFrom:
             secretKeyRef:
@@ -104,6 +194,13 @@ spec:
       containers:
       - name: frontend-3-tier
         image: hugosmn5/frontend-3-tier:1.1
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 100m
+            memory: 128Mi
         ports:
         - containerPort: 5000
 ---
